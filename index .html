@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI SaaS Chat</title>
+
+  <script src="https://js.puter.com/v2/"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: white;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 70px;
+      background: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid #1f2937;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: bold;
+      color: #38bdf8;
+    }
+
+    .plan {
+      background: #22c55e;
+      color: black;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: bold;
+    }
+
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 14px;
+      border-radius: 18px;
+      line-height: 1.7;
+      animation: fadeIn .2s ease;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #2563eb;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: #1e293b;
+    }
+
+    .input-area {
+      padding: 15px;
+      background: #111827;
+      display: flex;
+      gap: 10px;
+      border-top: 1px solid #1f2937;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      height: 55px;
+      border-radius: 14px;
+      border: none;
+      padding: 14px;
+      background: #1e293b;
+      color: white;
+      outline: none;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 0 22px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .send-btn {
+      background: #38bdf8;
+      color: black;
+    }
+
+    .upgrade-btn {
+      background: gold;
+      color: black;
+    }
+
+    .typing {
+      opacity: .7;
+      font-size: 14px;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media(max-width:768px){
+      .message {
+        max-width: 95%;
+      }
+
+      .topbar {
+        padding: 0 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="logo">AI SaaS</div>
+
+    <div style="display:flex; gap:10px; align-items:center;">
+      <div class="plan" id="planBadge">FREE</div>
+
+      <button class="upgrade-btn" onclick="upgradePlan()">
+        ترقية PRO
+      </button>
+    </div>
+  </div>
+
+  <div class="chat-container" id="chat"></div>
+
+  <div class="input-area">
+    <textarea id="prompt" placeholder="اكتب رسالتك..."></textarea>
+
+    <button class="send-btn" onclick="sendMessage()">
+      إرسال
+    </button>
+  </div>
+
+<script>
+
+const chat = document.getElementById('chat');
+const promptInput = document.getElementById('prompt');
+
+let messagesToday = Number(localStorage.getItem('messagesToday') || 0);
+let isPro = localStorage.getItem('isPro') === 'true';
+
+updatePlan();
+
+function updatePlan(){
+  document.getElementById('planBadge').innerText = isPro ? 'PRO' : 'FREE';
+}
+
+function addMessage(text, type){
+  const div = document.createElement('div');
+  div.className = `message ${type}`;
+  div.innerHTML = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+async function sendMessage(){
+
+  const text = promptInput.value.trim();
+
+  if(!text) return;
+
+  if(!isPro && messagesToday >= 20){
+    alert('انتهى الحد المجاني اليومي');
+    return;
+  }
+
+  addMessage(text, 'user');
+
+  promptInput.value = '';
+
+  const typing = addMessage('يكتب الآن...', 'bot typing');
+
+  try {
+
+    const response = await puter.ai.chat(text, {
+      model: 'gpt-5-nano',
+      stream: true
+    });
+
+    typing.innerHTML = '';
+
+    for await (const part of response){
+      if(part?.text){
+        typing.innerHTML += part.text;
+        chat.scrollTop = chat.scrollHeight;
+      }
+    }
+
+    messagesToday++;
+    localStorage.setItem('messagesToday', messagesToday);
+
+  } catch(err){
+    typing.innerHTML = 'حدث خطأ';
+  }
+}
+
+function upgradePlan(){
+
+  // Moyasar لاحقاً
+  const confirmUpgrade = confirm('تفعيل PRO تجريبي؟');
+
+  if(confirmUpgrade){
+    isPro = true;
+    localStorage.setItem('isPro', 'true');
+    updatePlan();
+    alert('تم تفعيل PRO');
+  }
+}
+
+</script>
+
+</body>
+</html>
